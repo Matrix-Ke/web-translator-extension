@@ -1,0 +1,62 @@
+import { insideExcludedBlock } from './paper-exclusions';
+import { insideMath, protectedText, type Formulas } from './formulas';
+import { FIRST_BATCH_CHARACTERS, MAX_BATCH_CHARACTERS as MAX_UNIT_LENGTH } from './batches';
+import type { TranslationUnit } from '../shared/translation-types';
+
+const BLOCK_SELECTOR = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,figcaption,dt,dd,td,th';
+const SKIP_SELECTOR = 'script,style,noscript,template,pre,code,textarea,input,select,button,[contenteditable="true"],[data-web-translator-ignore]';
+
+
+export interface ExtractedDocument {
+  units: TranslationUnit[];
+  formulas: Formulas;
+  elements: Map<string, HTMLElement>;
+}
+
+function splitText(text: string, firstLimit: number): string[] {
+  let limit = firstLimit;
+  const chunks: string[] = [];
+  let remaining = text;
+  while (remaining.length > limit) {
+    const boundary = remaining.lastIndexOf(' ', limit);
+    let splitAt = boundary > limit * 0.55 ? boundary : limit;
+    const marker = remaining.lastIndexOf('⟦M', splitAt - 1);
+    if (marker > 0 && remaining.indexOf('⟧', marker) >= splitAt) splitAt = marker;
+    limit = MAX_UNIT_LENGTH;
+    chunks.push(remaining.slice(0, splitAt).trim());
+    remaining = remaining.slice(splitAt).trim();
+  }
+  if (remaining) chunks.push(remaining);
+  return chunks;
+}
+
+function isTranslatable(element: HTMLElement): boolean {
+  if (!element.textContent?.trim() || element.closest(SKIP_SELECTOR) || insideMath(element) || insideExcludedBlock(element)) return false;
+  const parentBlock = element.parentElement?.closest(BLOCK_SELECTOR);
+  return !parentBlock || parentBlock === element;
+}
+
+export function extractDocument(root: ParentNode = document): ExtractedDocument {
+  const units: TranslationUnit[] = [];
+  const formulas: Formulas = new Map();
+  const elements = new Map<string, HTMLElement>();
+  // LaTeXML repeats the table of contents both before and inside the paper.
+  const paper = root.querySelector<HTMLElement>('article.ltx_document');
+  const candidates = Array.from((paper ?? root).querySelectorAll<HTMLElement>(BLOCK_SELECTOR))
+    .filter((element) => isTranslatable(element) && !(paper && element.closest('nav')));
+  const fallback = candidates.length ? candidates : Array.from(root.querySelectorAll<HTMLElement>('main,article,[role="main"]')).filter(isTranslatable);
+  const sourceElements = fallback.length ? fallback : Array.from(root.querySelectorAll<HTMLElement>('body > div')).filter(isTranslatable);
+
+  sourceElements.forEach((element, elementIndex) => {
+    const text = protectedText(element, formulas);
+    if (text.length < 2 || (element.matches('td,th') && !/\p{L}/u.test(text))) return;
+    splitText(text, units.length ? MAX_UNIT_LENGTH : FIRST_BATCH_CHARACTERS).forEach((chunk, chunkIndex) => {
+      const id = `unit-${elementIndex}-${chunkIndex}`;
+      units.push({ id, text: chunk });
+      elements.set(id, element);
+    });
+  });
+  return { units, elements, formulas };
+}
+
+export { MAX_UNIT_LENGTH };

@@ -1,0 +1,23 @@
+# Dependencies and build output
+node_modules/
+dist/
+.vite/
+coverage/
+*.tsbuildinfo
+*.log
+*.zip
+*.crx
+
+# Local configuration and signing keys
+*.local
+*.local.json
+.env*
+*.pem
+*.key
+.npmrc
+
+# Editor and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

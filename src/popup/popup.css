@@ -1,0 +1,28 @@
+:root { font: 14px/1.45 system-ui, "Noto Sans CJK SC", sans-serif; color: #1d302c; background: #fff; }
+* { box-sizing: border-box; }
+body, h1, p { margin: 0; }
+main { width: 326px; padding: 18px; }
+header, footer, .languages, button, .meta { display: flex; align-items: center; gap: 10px; }
+.identity { min-width: 0; flex: 1; }
+h1 { font-size: 16px; font-weight: 680; letter-spacing: .025em; }
+p { font-size: 12px; color: #647771; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+button { justify-content: center; gap: 7px; font: inherit; font-weight: 550; border: 0; cursor: pointer; border-radius: 11px; background: #f1f5f4; color: #385950; height: 42px; padding: 0 15px; }
+button:focus-visible { outline: 2px solid #178269; outline-offset: 2px; }
+button:hover:enabled { background: #e5efeb; }
+button:disabled { opacity: .58; cursor: default; }
+.settings { width: 34px; height: 34px; padding: 0; background: transparent; color: #526961; }
+.settings svg { width: 20px; height: 20px; }
+.languages { margin-top: 18px; background: #f2f7f5; border: 1px solid #e7efeb; border-radius: 12px; padding: 15px 8px; font-weight: 550; }
+.languages span { flex: 1; text-align: center; }
+.languages svg { color: #499681; width: 21px; }
+section { padding: 15px 2px 16px; }
+.meta { font-size: 12px; color: #586e67; gap: 6px; }
+.meta svg { width: 15px; height: 15px; color: #268169; }
+.meta span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; }
+progress { appearance: none; border: 0; height: 5px; display: block; width: 100%; margin-top: 9px; }
+progress::-webkit-progress-bar { background: #e6eeeb; border-radius: 5px; }
+progress::-webkit-progress-value { background: #16826b; border-radius: 5px; transition: width .2s; }
+.primary { flex: 1; background: #096952; color: white; }
+.primary:enabled:hover { background: #075642; }
+[role=alert] { color: #963e2b; background: #fff2ed; font-size: 12px; padding: 10px; margin-bottom: 12px; border-radius: 8px; overflow-wrap: anywhere; }
