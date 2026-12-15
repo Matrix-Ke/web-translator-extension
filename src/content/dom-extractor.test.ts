@@ -8,7 +8,7 @@ describe('DOM extraction', () => {
     expect(result.units.map((unit) => unit.text)).toEqual(['Hello world']);
   });
 
-  it('starts with the paper and skips repeated navigation and numeric cells', () => {
+  it('starts with the paper and skips repeated navigation and entire tables', () => {
     document.body.innerHTML = `
       <nav><li>Section 1</li></nav>
       <article class="ltx_document">
@@ -16,7 +16,15 @@ describe('DOM extraction', () => {
         <nav><li>Section 1</li></nav>
         <table><tr><th>Time</th><td>12.3 ± 0.4</td></tr></table>
       </article>`;
-    expect(extractDocument().units.map(unit => unit.text)).toEqual(['Paper title', 'Abstract text', 'Time']);
+    expect(extractDocument().units.map(unit => unit.text)).toEqual(['Paper title', 'Abstract text']);
+  });
+
+  it('keeps nested table content out of requests, including when using a fallback container', () => {
+    document.body.innerHTML = '<main>Table 1 compares the trajectories.' +
+      '<table><thead><tr><th>Constraints</th></tr></thead>' +
+      '<tbody><tr><td><p>Starts with non-zero velocity.</p></td></tr></tbody></table>' +
+      '<div role="table"><div role="row"><div role="cell"><p>All timesteps</p></div></div></div></main>';
+    expect(extractDocument().units.map(unit => unit.text)).toEqual(['Table 1 compares the trajectories.']);
   });
 
   it('splits very long blocks into renderable units', () => {
@@ -29,7 +37,7 @@ describe('DOM extraction', () => {
 });
 
 describe('paper captions and algorithms', () => {
-  it('skips the cuRobo subfigure cells and captions without losing table data or prose', () => {
+  it('skips the cuRobo subfigure cells and tables while preserving prose', () => {
     document.body.innerHTML =
       '<article class="ltx_document"><figure class="ltx_figure"><table><tr>' +
       '<td>(a) Minimum Acceleration</td><td>(b)Minimum Jerk</td></tr></table>' +
@@ -37,7 +45,18 @@ describe('paper captions and algorithms', () => {
       '<figure class="ltx_table"><figcaption>Table 1: Results</figcaption>' +
       '<table><caption>Summary</caption><tr><td>Successful trials</td></tr></table></figure>' +
       '<p>Figure 23 shows how the algorithm works.</p></article>';
-    expect(extractDocument().units.map(u => u.text)).toEqual(['Successful trials','Figure 23 shows how the algorithm works.']);
+    expect(extractDocument().units.map(u => u.text)).toEqual(['Figure 23 shows how the algorithm works.']);
+  });
+
+  it('translates descriptive figure captions once, leaving the figure label and short titles alone', () => {
+    const description = 'The cost at every iteration is plotted in (a). L-BFGS converges within 100 iterations.';
+    document.body.innerHTML =
+      '<figure class="ltx_figure"><figcaption class="ltx_caption ltx_centering">' +
+      '<span class="ltx_tag ltx_tag_figure">Figure 32: </span>' + description + '</figcaption></figure>' +
+      '<figure><figcaption>Figure 43: Forward Kinematics using 4 threads</figcaption></figure>' +
+      '<figure class="ltx_table"><figcaption>Table 1: We compare the planning time of two methods.</figcaption></figure>' +
+      '<p>Figure 37: We compare the planning time of two methods.</p>';
+    expect(extractDocument().units.map(u => u.text)).toEqual([description, 'We compare the planning time of two methods.']);
   });
 
   it('skips unparsed commands and continuation lines but keeps discussion in a malformed figure', () => {

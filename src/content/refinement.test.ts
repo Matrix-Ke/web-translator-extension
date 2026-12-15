@@ -78,3 +78,38 @@ describe('paragraph refinement', () => {
     expect(document.querySelector('button')).toBeNull();
   });
 });
+
+describe('line-separated reading blocks', () => {
+  it('interleaves translations and scopes refinement to one topic, preserving original nodes on restore', async () => {
+    document.body.innerHTML = '<p>Introductory text.<br class="ltx_break">' +
+      '<span class="ltx_font_bold">Reactive planning</span> See <a href="#ref">[69]</a>.<br>' +
+      '<strong>Constraints</strong> Preserve <math><mi>x</mi></math>.</p>';
+    const before = document.body.innerHTML;
+    const link = document.querySelector('a');
+    const job = extractDocument();
+    expect(job.units.map(unit => unit.text)).toEqual([
+      'Introductory text.', 'Reactive planning See [69].', 'Constraints Preserve ⟦M0⟧.',
+    ]);
+    const render = paragraphControls(job);
+    const results = job.units.map(({id,text}) => ({id,text:'译 ' + text}));
+    renderTranslations(results.reverse(), job.elements, render);
+    const lines = document.querySelectorAll('p > [data-wt-line]');
+    expect(lines).toHaveLength(3);
+    for (const [index, line] of lines.entries()) {
+      const translation = line.nextElementSibling!;
+      expect(translation.classList.contains('web-translator-translation')).toBe(true);
+      expect(translation.getAttribute('data-translation-id')).toBe(job.units[index].id);
+      expect(translation.querySelectorAll('button')).toHaveLength(1);
+    }
+    const send = vi.fn().mockResolvedValue({ results: [{id:job.units[1].id, text:'精翻第二段'}] });
+    vi.stubGlobal('chrome', {runtime:{sendMessage:send}});
+    const button = lines[1].nextElementSibling!.querySelector('button')!;
+    await button.onclick!.call(button, {isTrusted:true,preventDefault(){},stopPropagation(){}} as PointerEvent);
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({units:[job.units[1]],refine:true}));
+    expect(lines[1].nextElementSibling!.textContent).toContain('精翻第二段');
+    expect(lines[2].nextElementSibling!.querySelector('math')).not.toBeNull();
+    restoreTranslations();
+    expect(document.body.innerHTML).toBe(before);
+    expect(document.querySelector('a')).toBe(link);
+  });
+});

@@ -70,7 +70,7 @@ async function request(provider: ProviderProfile, messages: Array<{ role: 'syste
   try {
     response = await fetch(endpointFor(provider.baseUrl), {
       method: 'POST',
-      signal: controller.signal,
+      signal: options.signal ? AbortSignal.any([controller.signal, options.signal]) : controller.signal,
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${provider.apiKey}`,
@@ -94,6 +94,7 @@ async function request(provider: ProviderProfile, messages: Array<{ role: 'syste
       return {};
     });
   } catch (error) {
+    options.signal?.throwIfAborted();
     if (controller.signal.aborted) {
       throw new ProviderError(receivedHeaders
         ? '已收到响应，但 120 秒内未传完。请尝试更快的模型。'

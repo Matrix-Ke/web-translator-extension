@@ -9,6 +9,7 @@ function ensureStyles(): void {
   style.id = STYLE_ID;
   style.textContent = `
     .${TRANSLATION_CLASS} { display: block; margin: .35em 0 1em; padding: .55em .85em; background-color: rgba(66, 170, 134, .085); border-radius: 0 6px 6px 0; border-inline-start: 2px solid #68b59f; color: inherit; font: 0.94em/1.65 system-ui, sans-serif; white-space: pre-wrap; }
+    [data-wt-line] ~ .${TRANSLATION_CLASS} + br { display: none; }
     .${TRANSLATION_CLASS}[data-wt-inline="true"] { display: inline; margin: 0 .25em; padding: .1em .35em; }
     .${TRANSLATION_CLASS} .wt-refine {
       all: unset; display: inline-block; vertical-align: middle; margin-inline-start: .7em;
@@ -27,14 +28,14 @@ export function renderTranslations(results: TranslationResult[], elements: Map<s
   for (const result of results) {
     const element = elements.get(result.id);
     if (!element || !result.text) continue;
-    const translation = document.createElement('div');
+    const translation = document.createElement(element.hasAttribute('data-wt-line') ? 'span' : 'div');
     translation.className = TRANSLATION_CLASS;
     translation.dataset.translationId = result.id;
     translation.setAttribute('data-web-translator-ignore', '');
     const output = document.createElement('span');
     output.textContent = result.text;
     translation.append(output);
-    if (element.matches('td,th,dt,dd')) translation.dataset.wtInline = 'true';
+    if (element.matches('dt,dd')) translation.dataset.wtInline = 'true';
     element.dataset.wtOwner ||= `owner-${Math.random().toString(36).slice(2)}`;
     translation.dataset.translationOwner = element.dataset.wtOwner;
     // Batches can complete out of order when a paragraph spans multiple requests.
@@ -53,5 +54,6 @@ export function renderTranslations(results: TranslationResult[], elements: Map<s
 
 export function restoreTranslations(): void {
   document.querySelectorAll<HTMLElement>(`.${TRANSLATION_CLASS}`).forEach((element) => element.remove());
+  document.querySelectorAll<HTMLElement>('span[data-wt-line]').forEach(line => line.replaceWith(...line.childNodes));
   document.querySelectorAll<HTMLElement>('[data-wt-owner]').forEach((element) => delete element.dataset.wtOwner);
 }

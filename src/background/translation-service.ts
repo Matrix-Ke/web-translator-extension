@@ -22,12 +22,15 @@ function providerFor(profile: ProviderProfile): TranslationProvider {
   throw new Error(`Unsupported provider request mode: ${profile.requestMode}`);
 }
 
-export async function translateUnits(units: TranslationUnit[], refine = false): Promise<TranslationResult[]> {
+export async function translateUnits(units: TranslationUnit[], refine = false, signal?: AbortSignal): Promise<TranslationResult[]> {
   const settings = await getSettings();
   const profile = settings.providers[settings.activeProvider];
   if (!providerIsConfigured(profile)) throw new Error('Configure an API URL, API key, and model in Settings first.');
   const provider = providerFor(profile);
-  return withRetry(() => provider.translate(profile, units, settings.sourceLanguage, settings.targetLanguage, { refine }));
+  return withRetry(() => {
+    signal?.throwIfAborted();
+    return provider.translate(profile, units, settings.sourceLanguage, settings.targetLanguage, { refine, signal });
+  });
 }
 
 export async function testProvider(profile: ProviderProfile): Promise<void> {

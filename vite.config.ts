@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import { resolve } from 'node:path';
@@ -13,6 +13,13 @@ export default defineConfig({
       name: 'local-extension-hosts',
       apply: 'build',
       writeBundle({ dir }) {
+        const pdf = resolve(root, 'node_modules/pdfjs-dist');
+        for (const asset of ['cmaps', 'standard_fonts', 'LICENSE']) {
+          cpSync(resolve(pdf, asset), resolve(dir ?? 'dist', 'pdfjs', asset), { recursive: true });
+        }
+        for (const dependency of ['react', 'react-dom', 'scheduler']) {
+          cpSync(resolve(root, 'node_modules', dependency, 'LICENSE'), resolve(dir ?? 'dist', 'licenses', dependency + '.txt'));
+        }
         const local = resolve(root, 'manifest.local.json');
         if (!existsSync(local)) return;
         const extra = JSON.parse(readFileSync(local, 'utf8')).optional_host_permissions;
@@ -31,6 +38,7 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       input: {
+        pdf: resolve(root, 'src/pdf/index.html'),
         popup: resolve(root, 'src/popup/index.html'),
         options: resolve(root, 'src/options/index.html'),
         serviceWorker: resolve(root, 'src/background/service-worker.ts'),

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PDF 双语阅读</title>
+  <link rel="icon" href="/icons/book.svg" />
+</head>
+<body>
+  <header>
+    <img src="/icons/book.svg" width="34" height="34" alt="" />
+    <div class="brand"><strong>PDF 双语阅读</strong><small id="filename">打开可选择文字的 PDF 文件</small></div>
+    <nav aria-label="页码">
+      <button id="prev" title="上一页" disabled>‹</button>
+      <input id="number" aria-label="页码" type="number" min="1" value="1" disabled />
+      <span id="pages">/ —</span>
+      <button id="next" title="下一页" disabled>›</button>
+    </nav>
+    <button id="open">打开文件</button><input type="file" id="file" accept="application/pdf,.pdf" hidden />
+    <button id="settings">设置</button>
+  </header>
+  <main>
+    <section class="original">
+      <div class="tools"><strong>原版</strong><button id="smaller" disabled aria-label="缩小">−</button><button id="fit" disabled>适宽</button><button id="larger" disabled aria-label="放大">＋</button></div>
+      <div id="viewer"><div id="sheet"></div></div>
+    </section>
+    <section class="reading">
+      <div class="tools"><strong id="provider">段落对照</strong><button class="primary" id="translate" disabled>开始翻译</button></div>
+      <progress value="0" max="1" aria-label="当前页翻译进度"></progress>
+      <div id="message" role="status"></div><button id="allow" hidden>授权并重新读取</button><div id="content"><div id="paragraphs"></div></div>
+    </section>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

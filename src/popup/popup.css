@@ -26,3 +26,4 @@ progress::-webkit-progress-value { background: #16826b; border-radius: 5px; tran
 .primary { flex: 1; background: #096952; color: white; }
 .primary:enabled:hover { background: #075642; }
 [role=alert] { color: #963e2b; background: #fff2ed; font-size: 12px; padding: 10px; margin-bottom: 12px; border-radius: 8px; overflow-wrap: anywhere; }
+.pdf-link { margin: 10px auto -6px; color: #276e5b; font-size: 12px; height: 28px; background: transparent; }

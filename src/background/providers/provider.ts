@@ -2,6 +2,7 @@ import type { ProviderProfile, TranslationResult, TranslationUnit } from '../../
 
 export interface TranslationOptions {
   refine?: boolean;
+  signal?: AbortSignal;
   onFirstContent?: () => void;
 }
 

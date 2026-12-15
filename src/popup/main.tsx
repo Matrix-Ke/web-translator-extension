@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { ReadingStatus, TranslatorSettings } from '../shared/translation-types';
 import { providerLabel } from '../shared/settings-schema';
+import { pdfSource } from '../pdf/source';
 import './popup.css';
 
 const paths = {
@@ -39,6 +40,7 @@ async function readStatus(tabId: number): Promise<ReadingStatus> {
 function Popup(): ReactElement {
   const [settings, setSettings] = useState<TranslatorSettings>();
   const [tabId, setTabId] = useState<number>();
+  const [pdf, setPdf] = useState<URL>();
   const [status, setStatus] = useState(idle);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -51,6 +53,7 @@ function Popup(): ReactElement {
     chrome.runtime.sendMessage({ type: 'GET_SETTINGS' }).then(setSettings);
     chrome.tabs.query({ active: true, currentWindow: true }).then(async ([tab]) => {
       if (!tab?.id) return setError('未找到当前标签页。');
+      setPdf(pdfSource(tab.url ?? '', tab.title));
       setStatus(await readStatus(tab.id));
       setTabId(tab.id);
     });
@@ -65,6 +68,20 @@ function Popup(): ReactElement {
     }, 500);
     return () => { disposed = true; window.clearInterval(timer); };
   }, [tabId, busy, active]);
+
+  async function openPdf() {
+    setBusy(true);
+    setError('');
+    try {
+      const reader = new URL(chrome.runtime.getURL('src/pdf/index.html'));
+      if (tabId && pdf && pdf.protocol !== 'file:') reader.searchParams.set('source', String(tabId));
+      await chrome.tabs.create({ url: reader.href });
+      window.close();
+    } catch {
+      setError('未能打开 PDF 阅读页，请重新加载扩展。');
+      setBusy(false);
+    }
+  }
 
   async function run(restore = false) {
     if (!tabId) return;
@@ -96,16 +113,18 @@ function Popup(): ReactElement {
       <div className="languages">
         <span>自动检测</span><Icon name="arrow" /><span>{settings && (languages[settings.targetLanguage] ?? settings.targetLanguage)}</span>
       </div>
-      <section>
+      {pdf ? <section className="meta"><Icon name="layers" /> PDF 随滚动翻译<span>预读 2 页</span></section> : <section>
         <div className="meta">
           <Icon name="layers" />
           <span>{state === 'idle' ? '随滚动翻译' : state === 'waiting' ? '等待滚动' : state === 'paused' ? '已暂停' : state === 'error' ? '翻译中断' : state === 'complete' ? '全文已译' : '当前范围'}</span>
           <span>{state === 'idle' ? '预读 2 屏' : total ? done + ' / ' + total + ' 段' : '暂无正文'}</span>
         </div>
         {state !== 'idle' && <progress aria-label="当前阅读范围翻译进度" max={100} value={percent} />}
-      </section>
+      </section>}
       {(error || status.error) && <div role="alert">{error || status.error}</div>}
-      <footer>
+      {pdf ? <footer><button className="primary" disabled={busy || !tabId} onClick={() => void openPdf()}>
+        <Icon name="translate" />{pdf.protocol === 'file:' ? '选择本地 PDF' : '打开 PDF 双语阅读'}
+      </button></footer> : <footer>
         <button className="primary" disabled={busy || !tabId || state === 'complete'} onClick={() => void run()}>
           <Icon name={active ? 'pause' : state === 'complete' ? 'done' : state === 'idle' ? 'translate' : 'play'} />
           {labels[state]}
@@ -113,7 +132,8 @@ function Popup(): ReactElement {
         <button className="restore" title="停止翻译并恢复原文" disabled={busy || !tabId || (state === 'idle' && !status.error)} onClick={() => void run(true)}>
           <Icon name="restore" />原文
         </button>
-      </footer>
+      </footer>}
+      {!pdf && <button className="pdf-link" disabled={busy} onClick={() => void openPdf()}>打开本地 PDF</button>}
     </main>
   );
 }

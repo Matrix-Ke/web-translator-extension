@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Bilingual Web Translator",
-  "description": "Translate the current web page into a bilingual reading view with your configured AI provider.",
-  "version": "0.2.0",
+  "description": "Read web pages and PDFs side by side with on-demand translations from your configured AI provider.",
+  "version": "0.3.0",
   "minimum_chrome_version": "102",
   "permissions": [
     "activeTab",
