@@ -70,7 +70,12 @@ function renderTranslation(unit: TranslationUnit, container: HTMLElement) {
   if (!pair) return;
   const output = document.createElement('div');
   output.className = 'translation';
-  const text = document.createElement('span');
+  const title = container.querySelector<HTMLButtonElement>('p .toc-link');
+  const text = title ? document.createElement('button') : document.createElement('span');
+  if (title) {
+    text.className = 'toc-link';
+    text.onclick = () => title.click();
+  }
   const refine = document.createElement('button');
   let detailed = !!pair.refined;
   function display() {

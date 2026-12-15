@@ -1,6 +1,6 @@
 {
   "name": "web-translator-extension",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "A bilingual web translation extension for Chromium browsers",
   "type": "module",

@@ -57,3 +57,21 @@ article button { font-size: 12px; padding: 2px 9px; margin-left: 8px; }
 }
 .page-text + .page-text { border-top: 1px solid #b9d2c9; }
 .page-text > small { margin-top: 14px; }
+
+/* The PDF canvas and its annotation layer scale as a single surface. */
+.pdf-surface { position: relative; }
+.pdf-links { position: absolute; inset: 0; pointer-events: none; }
+.pdf-links > :is(button, a) {
+  position: absolute; pointer-events: auto; cursor: pointer;
+  padding: 0; border: 0; border-radius: 2px; background: transparent;
+}
+.pdf-links > :is(button, a):is(:hover, :focus-visible) {
+  background: #2b9c822b; outline: 1px solid #238b7366;
+}
+.page-text.contents article { margin: 6px 0; padding-top: 0; border: 0; }
+.contents .toc-link {
+  margin: 0; padding: 1px 0; background: transparent; border: 0; text-align: left;
+  font-size: 15px; line-height: 1.5; font-weight: 450; color: #166951;
+}
+.contents .toc-link.chapter { font-weight: 650; }
+.contents .toc-link:hover { text-decoration: underline; text-underline-offset: 3px; }
