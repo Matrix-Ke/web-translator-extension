@@ -34,7 +34,7 @@ export class Pages {
 
   constructor(private doc: PDFDocumentProxy,
     private onPage: (n: number) => void,
-    private onText: (n: number, blocks: string[], failed: boolean) => void) {
+    private onText: (n: number, blocks: string[], failed: boolean, contents?: boolean) => void) {
     const papers = document.createDocumentFragment();
     const texts = document.createDocumentFragment();
     for (let n = 1; n <= doc.numPages; n++) {
@@ -230,7 +230,7 @@ export class Pages {
       return;
     }
     if (this.disposed) return;
-    this.onText(n, blocks, false);
+    this.onText(n, blocks, false, entries.length > 0);
     if (entries.length) {
       const section = this.text(n);
       preservePosition(content, this.text(this.current), () => {

@@ -4,7 +4,7 @@ import { extractDocument } from './dom-extractor';
 import { invalidateRefinements, paragraphControls } from './refinement';
 
 function setup() {
-  document.body.innerHTML = '<p>' + 'x'.repeat(1200) + '</p><p>Other paragraph</p>';
+  document.body.innerHTML = '<p>' + 'word '.repeat(240) + '</p><p>The next paragraph explains how to repeat the measurements with a different robot and initial state.</p>';
   const job = extractDocument();
   const onRender = paragraphControls(job);
   const render = (i: number) => renderTranslations([{ id: job.units[i].id, text: '初' + i }], job.elements, onRender);
@@ -81,14 +81,14 @@ describe('paragraph refinement', () => {
 
 describe('line-separated reading blocks', () => {
   it('interleaves translations and scopes refinement to one topic, preserving original nodes on restore', async () => {
-    document.body.innerHTML = '<p>Introductory text.<br class="ltx_break">' +
-      '<span class="ltx_font_bold">Reactive planning</span> See <a href="#ref">[69]</a>.<br>' +
-      '<strong>Constraints</strong> Preserve <math><mi>x</mi></math>.</p>';
+    document.body.innerHTML = '<p>This section explains how to choose the initial conditions for the simulation.<br class="ltx_break">' +
+      '<span class="ltx_font_bold">Reactive planning</span> works well when the goal changes during execution as shown in <a href="#ref">[69]</a>.<br>' +
+      '<strong>Constraints</strong> must preserve <math><mi>x</mi></math> throughout the experiment so the reported measurements can be compared across runs.</p>';
     const before = document.body.innerHTML;
     const link = document.querySelector('a');
     const job = extractDocument();
     expect(job.units.map(unit => unit.text)).toEqual([
-      'Introductory text.', 'Reactive planning See [69].', 'Constraints Preserve ⟦M0⟧.',
+      'This section explains how to choose the initial conditions for the simulation.', 'Reactive planning works well when the goal changes during execution as shown in [69].', 'Constraints must preserve ⟦M0⟧ throughout the experiment so the reported measurements can be compared across runs.',
     ]);
     const render = paragraphControls(job);
     const results = job.units.map(({id,text}) => ({id,text:'译 ' + text}));

@@ -11,9 +11,21 @@ describe('bilingual renderer', () => {
     restoreTranslations();
     expect(document.body.textContent).toBe('Hello');
   });
+
+  it('keeps translations inside the original list item', () => {
+    document.body.innerHTML = '<ul><li id="source">Original text</li><li>Next item</li></ul>';
+    const source = document.querySelector<HTMLElement>('#source')!;
+    const elements = new Map([['unit-0-0', source], ['unit-0-1', source]]);
+    renderTranslations([{ id: 'unit-0-1', text: '乙' }, { id: 'unit-0-0', text: '甲' }], elements);
+    expect(document.querySelector('ul')?.children).toHaveLength(2);
+    expect(source.textContent).toBe('Original text甲乙');
+    restoreTranslations();
+    expect(source.textContent).toBe('Original text');
+  });
 });
 
 describe('page translation progress', () => {
+  const prose = 'The arm can move to a new goal if the path remains clear.';
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
@@ -23,7 +35,7 @@ describe('page translation progress', () => {
   });
 
   async function setup() {
-    document.body.innerHTML = '<p>Hello world</p>'.repeat(9);
+    document.body.innerHTML = ('<p>' + prose + '</p>').repeat(9);
     const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, 200, 30));
     const sendMessage = vi.fn();
     const addListener = vi.fn();
@@ -67,7 +79,7 @@ describe('page translation progress', () => {
     expect(document.querySelectorAll('.web-translator-translation')).toHaveLength(8);
     request('RESTORE_PAGE');
     expect(status().state).toBe('idle');
-    expect(document.body.textContent).toBe('Hello world'.repeat(9));
+    expect(document.body.textContent).toBe(prose.repeat(9));
   });
 
   it('ignores a late result after restore and skips the remaining batches', async () => {
@@ -78,12 +90,12 @@ describe('page translation progress', () => {
     await Promise.resolve();
     expect(sendMessage).toHaveBeenCalledTimes(1);
     expect(status().state).toBe('idle');
-    expect(document.body.textContent).toBe('Hello world'.repeat(9));
+    expect(document.body.textContent).toBe(prose.repeat(9));
   });
 
   it('starts two batches and keeps a split paragraph in order when the second finishes first', async () => {
     const { request, sendMessage, status } = await setup();
-    document.body.innerHTML = '<p>' + 'x'.repeat(1200) + '</p>';
+    document.body.innerHTML = '<p>' + 'test '.repeat(240) + '</p>';
     let finish!: () => void;
     sendMessage.mockImplementationOnce(() => new Promise(resolve => {
       finish = () => resolve({ results: [{ id: 'unit-0-0', text: '甲' }] });

@@ -1,11 +1,18 @@
 import { FIGURE_CAPTION, insideExcludedBlock, proseOnly } from './paper-exclusions';
-import { insideMath, protectedText, type Formulas } from './formulas';
+import { insideMath, protectedText, TOKEN, type Formulas } from './formulas';
+import { PAGE_UI } from './ui-exclusions';
 import { FIRST_BATCH_CHARACTERS, MAX_BATCH_CHARACTERS as MAX_UNIT_LENGTH } from './batches';
 import type { TranslationUnit } from '../shared/translation-types';
 
-const BLOCK_SELECTOR = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,dt,dd,' + FIGURE_CAPTION;
-const SKIP_SELECTOR = 'script,style,noscript,template,pre,code,textarea,input,select,button,[contenteditable="true"],[data-web-translator-ignore]';
+const BLOCK_SELECTOR = 'p,li,blockquote,' + FIGURE_CAPTION;
+const SKIP_SELECTOR = 'script,style,noscript,template,pre,code,' + PAGE_UI;
 
+function hasReadingText(text: string): boolean {
+  const cjk = text.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu);
+  if ((cjk?.length ?? 0) >= 24) return true;
+  const words = text.match(/\p{L}[\p{L}\p{M}]*(?:[-’'][\p{L}\p{M}]+)*/gu);
+  return (words?.length ?? 0) >= 12;
+}
 
 export interface ExtractedDocument {
   units: TranslationUnit[];
@@ -30,10 +37,22 @@ function splitText(text: string, firstLimit: number): string[] {
   return chunks;
 }
 
-function isTranslatable(element: HTMLElement): boolean {
+function isSourceBlock(element: HTMLElement): boolean {
   if (!element.textContent?.trim() || element.closest(SKIP_SELECTOR) || insideMath(element) || insideExcludedBlock(element)) return false;
   const parentBlock = element.parentElement?.closest(BLOCK_SELECTOR);
   return !parentBlock || parentBlock === element;
+}
+
+function hasRoomBelow(element: HTMLElement): boolean {
+  // A grid or horizontal flex container would lay out a translation as another cell.
+  let parent = element.matches('li') ? element : element.parentElement;
+  while (parent) {
+    const { display, flexDirection } = getComputedStyle(parent);
+    if (display !== 'contents') return !/grid|table/.test(display) &&
+      (!display.includes('flex') || flexDirection.startsWith('column'));
+    parent = parent.parentElement;
+  }
+  return true;
 }
 
 // LaTeXML can put a whole list of topics in one paragraph, separated by
@@ -64,16 +83,16 @@ export function extractDocument(root: ParentNode = document): ExtractedDocument 
   const units: TranslationUnit[] = [];
   const formulas: Formulas = new Map();
   const elements = new Map<string, HTMLElement>();
-  // LaTeXML repeats the table of contents both before and inside the paper.
+  // Prefer the LaTeXML article when the page wraps it in a separate interface.
   const paper = root.querySelector<HTMLElement>('article.ltx_document');
   const candidates = Array.from((paper ?? root).querySelectorAll<HTMLElement>(BLOCK_SELECTOR))
-    .filter((element) => isTranslatable(element) && !(paper && element.closest('nav')));
-  const fallback = candidates.length ? candidates : Array.from(root.querySelectorAll<HTMLElement>('main,article,[role="main"]')).filter(isTranslatable);
-  const sourceElements = fallback.length ? fallback : Array.from(root.querySelectorAll<HTMLElement>('body > div')).filter(isTranslatable);
+    .filter(isSourceBlock);
+  const fallback = candidates.length ? candidates : Array.from(root.querySelectorAll<HTMLElement>('main,article,[role="main"]')).filter(isSourceBlock);
+  const sourceElements = fallback.length ? fallback : Array.from(root.querySelectorAll<HTMLElement>('body > div')).filter(isSourceBlock);
 
-  sourceElements.flatMap(readingBlocks).forEach((element, elementIndex) => {
+  sourceElements.filter(hasRoomBelow).flatMap(readingBlocks).forEach((element, elementIndex) => {
     const text = protectedText(element, formulas);
-    if (text.length < 2) return;
+    if (!hasReadingText(text.replace(TOKEN, ' '))) return;
     splitText(text, units.length ? MAX_UNIT_LENGTH : FIRST_BATCH_CHARACTERS).forEach((chunk, chunkIndex) => {
       const id = `unit-${elementIndex}-${chunkIndex}`;
       units.push({ id, text: chunk });

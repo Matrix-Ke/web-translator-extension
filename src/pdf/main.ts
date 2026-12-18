@@ -6,6 +6,7 @@ import type { TranslationUnit } from '../shared/translation-types';
 import { Pages, preservePosition } from './pages';
 import { lookahead, nextBatch, pageUnits } from './queue';
 import { initialPage, pdfSource } from './source';
+import { isReadingParagraph } from './paragraphs';
 import './reader.css';
 
 GlobalWorkerOptions.workerSrc = worker;
@@ -70,12 +71,7 @@ function renderTranslation(unit: TranslationUnit, container: HTMLElement) {
   if (!pair) return;
   const output = document.createElement('div');
   output.className = 'translation';
-  const title = container.querySelector<HTMLButtonElement>('p .toc-link');
-  const text = title ? document.createElement('button') : document.createElement('span');
-  if (title) {
-    text.className = 'toc-link';
-    text.onclick = () => title.click();
-  }
+  const text = document.createElement('span');
   const refine = document.createElement('button');
   let detailed = !!pair.refined;
   function display() {
@@ -107,25 +103,30 @@ function renderTranslation(unit: TranslationUnit, container: HTMLElement) {
   container.append(output);
 }
 
-function showParagraphs(n: number, blocks: string[], failed: boolean) {
+function showParagraphs(n: number, blocks: string[], failed: boolean, contents = false) {
   if (!reader) return;
-  const items = pageUnits(n, blocks);
-  units.set(n, items);
+  const pageQueue: TranslationUnit[] = [];
   const list = reader.text(n);
   const fragment = document.createDocumentFragment();
-  if (!items.length) {
+  if (!blocks.length) {
     const empty = document.createElement('small');
     empty.textContent = failed ? '本页文字解析失败，已跳过。' : '未提取到可翻译的正文。扫描件暂不支持 OCR。';
     fragment.append(empty);
   }
-  for (const unit of items) {
-    const block = document.createElement('article');
-    const original = document.createElement('p');
-    original.textContent = unit.text;
-    block.id = unit.id;
-    block.append(original);
-    fragment.append(block);
+  for (const [index, text] of blocks.entries()) {
+    const translate = !contents && isReadingParagraph(text);
+    const parts = translate ? pageUnits(n, [text]) : [];
+    for (const [part, originalText] of (translate ? parts.map(unit => unit.text) : [text]).entries()) {
+      const block = document.createElement('article');
+      const original = document.createElement('p');
+      original.textContent = originalText;
+      block.id = `pdf-${n}-${index}-${part}`;
+      if (translate) pageQueue.push({ id: block.id, text: originalText });
+      block.append(original);
+      fragment.append(block);
+    }
   }
+  units.set(n, pageQueue);
   preservePosition(el('content'), reader.text(page), () => list.replaceChildren(fragment));
   update();
   void pump();

@@ -1,8 +1,9 @@
 import { excludedBlock, proseOnly } from './paper-exclusions';
+import { PAGE_UI } from './ui-exclusions';
 
 const DISPLAY = '.ltx_equation,.ltx_equationgroup,.ltx_eqn_table,.ltx_tag_equation,.katex-display,.MathJax_Display,math[display="block"],mjx-container[display="true"],.math.display,.equation,.math-block';
 const MATH = DISPLAY + ',math,mjx-container,.katex,.MathJax,.MathJax_SVG,.MathJax_CHTML,.ltx_Math,.ltx_math_unparsed,.ltx_markedasmath,.math,.math-inline,.tex-math,.mwe-math-element,[role="math"],img.latex,img.math,script[type^="math/tex"]';
-const OMIT = 'style,script,noscript,template,input,textarea,select,button,[hidden],[data-web-translator-ignore],.MathJax_Preview,mjx-assistive-mml';
+const OMIT = 'style,script,noscript,template,.MathJax_Preview,mjx-assistive-mml,' + PAGE_UI;
 const TEX = /\\begin\{(equation\*?|align\*?|gather\*?|multline\*?|displaymath|math)\}[\s\S]*?\\end\{\1\}|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|\$\$[\s\S]*?\$\$|(?<![\\$])\$(?![\s$])(?:\\.|[^$\n\\])+?(?<!\s)\$(?!\$)/g;
 export const TOKEN = /⟦M\d+⟧/g;
 export type Formulas = Map<string, Element | string>;
@@ -28,7 +29,7 @@ export function protectedText(block: HTMLElement, formulas: Formulas): string {
       return node.previousElementSibling?.matches(MATH) ? '' : mark(node.textContent ?? '');
     }
     if (node.matches(MATH) || node.matches('code')) return mark(node);
-    if (node.matches(OMIT)) return '';
+    if (node.matches(OMIT)) return ' ';
     if (node.matches('br')) return ' ';
     return Array.from(node.childNodes, visit).join('');
   }
