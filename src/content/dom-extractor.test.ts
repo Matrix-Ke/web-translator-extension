@@ -94,6 +94,31 @@ describe('DOM extraction', () => {
     expect(result.units[0].text.length).toBeLessThanOrEqual(600);
     expect(result.units.every((unit) => unit.text.length <= MAX_UNIT_LENGTH)).toBe(true);
   });
+
+  it('selects Google Patents prose without duplicating nested claim clauses', () => {
+    const abstract = 'The robot chooses a trajectory that leaves enough space to avoid obstacles while it moves toward the goal.';
+    const description = 'The controller checks the distance to each obstacle before it accepts the next step in the planned trajectory.';
+    const claim = '1. A method for planning a path for a robotic arm while maintaining a safe distance, comprising:';
+    const clause = 'selecting sample points along the path and checking the distance between the arm and nearby objects at those points.';
+    document.body.innerHTML = `
+      <article class="result" itemtype="http://schema.org/ScholarlyArticle">
+        <section itemprop="abstract"><div class="abstract">${abstract}</div></section>
+      </article>
+      <patent-result>
+        <nav><ul><li>${description}</li></ul></nav>
+        <p>${clause}</p>
+        <patent-text>
+          <heading>Detailed description</heading>
+          <abstract><div class="abstract" id="abstract">${abstract}</div></abstract>
+          <div class="description-paragraph">Short label</div>
+          <div class="description-paragraph" id="description">${description}</div>
+          <div class="claim-text" id="claim">${claim}<div class="claim-text">${clause}</div></div>
+        </patent-text>
+      </patent-result>`;
+    const { units, elements } = extractDocument();
+    expect(units.map(unit => unit.text)).toEqual([abstract, description, `${claim} ${clause}`]);
+    expect(units.map(unit => elements.get(unit.id)?.id)).toEqual(['abstract', 'description', 'claim']);
+  });
 });
 
 describe('paper captions and algorithms', () => {

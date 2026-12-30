@@ -31,7 +31,8 @@ export function protectedText(block: HTMLElement, formulas: Formulas): string {
     if (node.matches(MATH) || node.matches('code')) return mark(node);
     if (node.matches(OMIT)) return ' ';
     if (node.matches('br')) return ' ';
-    return Array.from(node.childNodes, visit).join('');
+    const text = Array.from(node.childNodes, visit).join('');
+    return node !== block && node.matches('div.claim-text') ? ` ${text} ` : text;
   }
   const text = proseOnly(visit(block), block).replace(TEX, raw => mark(raw)).replace(/\s+/g, ' ').trim();
   const prose = text.replace(TOKEN, '').trim();

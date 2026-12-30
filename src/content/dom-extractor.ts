@@ -6,6 +6,8 @@ import type { TranslationUnit } from '../shared/translation-types';
 
 const BLOCK_SELECTOR = 'p,li,blockquote,' + FIGURE_CAPTION;
 const SKIP_SELECTOR = 'script,style,noscript,template,pre,code,' + PAGE_UI;
+const PATENT_BLOCK = 'div:is(.abstract,.description-paragraph,.claim-text)';
+const PATENT_SECTION = 'article.result[itemtype$="/ScholarlyArticle"] section:is([itemprop="abstract"],[itemprop="description"],[itemprop="claims"])';
 
 function hasReadingText(text: string): boolean {
   const cjk = text.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu);
@@ -37,10 +39,31 @@ function splitText(text: string, firstLimit: number): string[] {
   return chunks;
 }
 
-function isSourceBlock(element: HTMLElement): boolean {
+function isSourceBlock(element: HTMLElement, blockSelector = BLOCK_SELECTOR): boolean {
   if (!element.textContent?.trim() || element.closest(SKIP_SELECTOR) || insideMath(element) || insideExcludedBlock(element)) return false;
-  const parentBlock = element.parentElement?.closest(BLOCK_SELECTOR);
-  return !parentBlock || parentBlock === element;
+  return !element.parentElement?.closest(blockSelector);
+}
+
+function patentBlocks(root: ParentNode) {
+  // Google Patents replaces the initial article with patent-text components.
+  // Keep an entire numbered claim together, including its nested claim-text clauses.
+  const rendered = root.querySelectorAll<HTMLElement>(`patent-text ${PATENT_BLOCK}`);
+  const blocks = rendered.length ? rendered : root.querySelectorAll<HTMLElement>(`${PATENT_SECTION} ${PATENT_BLOCK}`);
+  return Array.from(blocks).filter(element => isSourceBlock(element, PATENT_BLOCK));
+}
+
+function sourceBlocks(root: ParentNode) {
+  const patents = patentBlocks(root);
+  if (patents.length) return patents;
+  // Prefer the LaTeXML article when the page wraps it in a separate interface.
+  const paper = root.querySelector<HTMLElement>('article.ltx_document');
+  const candidates = Array.from((paper ?? root).querySelectorAll<HTMLElement>(BLOCK_SELECTOR))
+    .filter(element => isSourceBlock(element));
+  if (candidates.length) return candidates;
+  const fallback = Array.from(root.querySelectorAll<HTMLElement>('main,article,[role="main"]'))
+    .filter(element => isSourceBlock(element));
+  return fallback.length ? fallback : Array.from(root.querySelectorAll<HTMLElement>('body > div'))
+    .filter(element => isSourceBlock(element));
 }
 
 function hasRoomBelow(element: HTMLElement): boolean {
@@ -83,14 +106,7 @@ export function extractDocument(root: ParentNode = document): ExtractedDocument 
   const units: TranslationUnit[] = [];
   const formulas: Formulas = new Map();
   const elements = new Map<string, HTMLElement>();
-  // Prefer the LaTeXML article when the page wraps it in a separate interface.
-  const paper = root.querySelector<HTMLElement>('article.ltx_document');
-  const candidates = Array.from((paper ?? root).querySelectorAll<HTMLElement>(BLOCK_SELECTOR))
-    .filter(isSourceBlock);
-  const fallback = candidates.length ? candidates : Array.from(root.querySelectorAll<HTMLElement>('main,article,[role="main"]')).filter(isSourceBlock);
-  const sourceElements = fallback.length ? fallback : Array.from(root.querySelectorAll<HTMLElement>('body > div')).filter(isSourceBlock);
-
-  sourceElements.filter(hasRoomBelow).flatMap(readingBlocks).forEach((element, elementIndex) => {
+  sourceBlocks(root).filter(hasRoomBelow).flatMap(readingBlocks).forEach((element, elementIndex) => {
     const text = protectedText(element, formulas);
     if (!hasReadingText(text.replace(TOKEN, ' '))) return;
     splitText(text, units.length ? MAX_UNIT_LENGTH : FIRST_BATCH_CHARACTERS).forEach((chunk, chunkIndex) => {
